@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ed">
+  <meta name="description" content="Renommez vos fichiers audio localement à partir d’un nom de référence, avec aperçu, contrôle des doublons et des chapitres manquants.">
+  <title>AudioNorm — Renommage audio</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="AudioNorm, accueil">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="brand-word">AUDIO<span>/</span>NORM</span>
+      </a>
+      <div class="privacy-tag"><span class="privacy-dot"></span>Traitement local · rien n’est envoyé</div>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <div class="intro-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> ATELIER DE RENOMMAGE AUDIO</p>
+          <h1 id="page-title">Un nommage net.<br><em>Tout le dossier.</em></h1>
+          <p class="lede">Choisis un dossier, prends un fichier comme modèle, puis vérifie chaque changement avant de l’appliquer.</p>
+        </div>
+        <div class="intro-side" aria-hidden="true">
+          <div class="folder-illustration">
+            <span class="folder-tab"></span>
+            <span class="folder-label">MA COLLECTION</span>
+            <span class="folder-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="folder-number">01—183</span>
+          </div>
+          <span class="scribble">pas de perte,<br>pas de surprise</span>
+        </div>
+      </section>
+
+      <section class="workspace" aria-label="Outil de renommage">
+        <div class="setup-panel panel">
+          <div class="panel-heading">
+            <div><p class="step-kicker">ÉTAPE 01</p><h2>Préparer le dossier</h2></div>
+            <span class="step-count">01 <span>/ 02</span></span>
+          </div>
+
+          <div class="field-block">
+            <label class="field-label" for="folderButton"><span class="step-index">A</span> Dossier audio</label>
+            <button id="folderButton" class="folder-button" type="button">
+              <span class="folder-button-icon" aria-hidden="true">↗</span>
+              <span class="folder-button-copy"><strong id="folderButtonTitle">Sélectionner un dossier</strong><small id="folderButtonSub">Choisis le dossier à organiser</small></span>
+              <span class="button-arrow" aria-hidden="true">→</span>
+            </button>
+            <p class="field-note" id="folderStatus" aria-live="polite">L’accès au dossier reste dans ton navigateur.</p>
+          </div>
+
+          <div class="field-block reference-block">
+            <label class="field-label" for="referenceSelect"><span class="step-index">B</span> Fichier de référence</label>
+            <div class="select-wrap">
+              <select id="referenceSelect" disabled aria-describedby="referenceHelp">
+                <option value="">Sélectionne d’abord un dossier</option>
+              </select>
+              <span class="select-chevron" aria-hidden="true">⌄</span>
+            </div>
+            <p class="field-note" id="referenceHelp">Le nom choisi définit le format des nouveaux noms.</p>
+          </div>
+
+          <div class="range-block">
+            <div class="range-heading"><span class="field-label"><span class="step-index">C</span> Vérifier la suite</span><span class="optional">PLAGE ATTENDUE</span></div>
+            <div class="range-inputs">
+              <label><span>Du chapitre</span><input id="rangeStart" type="number" min="1" max="9999" value="1" inputmode="numeric"></label>
+              <span class="range-dash" aria-hidden="true">—</span>
+              <label><span>Au chapitre</span><input id="rangeEnd" type="number" min="1" max="9999" value="183" inputmode="numeric"></label>
+            </div>
+            <p class="field-note">Les trous sont calculés uniquement dans cette plage.</p>
+          </div>
+
+          <div class="safety-note"><span class="shield-icon" aria-hidden="true">✓</span><p><strong>Tu gardes la main.</strong> Les doublons sont signalés, jamais effacés automatiquement.</p></div>
+        </div>
+
+        <div class="preview-panel panel">
+          <div class="panel-heading preview-heading">
+            <div><p class="step-kicker">ÉTAPE 02</p><h2>Vérifier l’aperçu</h2></div>
+            <span class="live-label"><span class="live-dot"></span> APERÇU LOCAL</span>
+          </div>
+
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon" aria-hidden="true"><span class="empty-paper"></span><span class="empty-corner">+</span></div>
+            <h3>Ton dossier attend ici.</h3>
+            <p>Sélectionne un dossier audio pour voir les fichiers, les doublons et les prochains noms.</p>
+            <span class="empty-caption">AUCUN FICHIER MODIFIÉ</span>
+          </div>
+
+          <div class="preview-content" id="previewContent" hidden>
+            <div class="stats-row" aria-live="polite">
+              <div class="stat"><span class="stat-number" id="statTotal">0</span><span class="stat-label">fichiers audio</span></div>
+              <div class="stat stat-ready"><span class="stat-number" id="statReady">0</span><span class="stat-label">à renommer</span></div>
+              <div class="stat stat-alert"><span class="stat-number" id="statAlerts">0</span><span class="stat-label">à vérifier</span></div>
+              <div class="stat stat-missing"><span class="stat-number" id="statMissing">0</span><span class="stat-label">chapitres absents</span></div>
+            </div>
+
+            <div class="missing-strip" id="missingStrip" hidden><span class="warning-mark">!</span><span><strong>Numéros manquants :</strong> <span id="missingNumbers"></span></span></div>
+            <div class="notice-strip" id="noticeStrip" hidden></div>
+
+            <div class="table-topline">
+              <div><strong id="listTitle">Proposition de renommage</strong><span id="listSubtitle">Les noms s’affichent avant toute modification.</span></div>
+              <button class="text-button" id="csvButton" type="button">Exporter CSV <span aria-hidden="true">↓</span></button>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th scope="col">FICHIER ACTUEL</th><th scope="col" class="arrow-col"></th><th scope="col">NOM PROPOSÉ</th><th scope="col">ÉTAT</th></tr></thead>
+                <tbody id="previewRows"></tbody>
+              </table>
+            </div>
+            <p class="table-footnote" id="tableFootnote"></p>
+          </div>
+
+          <div class="preview-actions" id="previewActions" hidden>
+            <div class="apply-copy"><span class="apply-lock" aria-hidden="true">↳</span><span id="applyHint">Rien ne change avant ton accord.</span></div>
+            <button class="apply-button" id="applyButton" type="button" disabled><span id="applyLabel">Appliquer les renommages</span><span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="page-footer"><span>FAIT POUR LES COLLECTIONS QUI GRANDISSENT.</span><span>AudioNorm <b>·</b> 100 % local</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
