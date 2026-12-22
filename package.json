@@ -1,0 +1,11 @@
+{
+  "name": "audio-renommer-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "AudioNorm — renommage local et sûr de fichiers audio par lot",
+  "scripts": {
+    "test": "node --test tests/renaming.test.mjs",
+    "serve": "python3 -m http.server 4173"
+  }
+}
