@@ -8,60 +8,115 @@ export function splitName(name) {
 
 /** Extract a chapter only when a recognizable label or a leading chapter token exists. */
 export function parseChapter(name) {
-  const { stem } = splitName(name);
-  const patterns = [
-    /(?:^|[^a-z0-9])(?:kacou|kc|chapter|chapitre|chap)[\s_-]*(\d{1,4})(?!\d)/i,
-    /^(?:allemand|deutsch)[\s_-]*(\d{1,4})(?!\d)/i,
-    /^(\d{1,4})(?=$|[\s_-])/i,
-  ];
-  for (const pattern of patterns) {
-    const match = pattern.exec(stem);
-    if (!match) continue;
-    const offset = match.index + match[0].lastIndexOf(match[1]);
-    const number = Number(match[1]);
-    if (!Number.isSafeInteger(number) || number < 1) return null;
-    return { number, start: offset, end: offset + match[1].length };
+  const { extension } = splitName(name);
+  const stem = AUDIO_EXTENSIONS.has(extension.toLowerCase()) ? name.slice(0, -extension.length) : name;
+  const marked = [...stem.matchAll(/(?:^|[^\p{L}\p{N}])(?:kacou|kc|chapter|chapitre|chap)[\s_-]*(\d{1,4})(?!\d)/giu)];
+  if (marked.length > 1) return null;
+
+  const match = marked[0] ?? /^(?:(?:allemand|deutsch)[\s_-]*)?(\d{1,4})(?=$|[\s_-])/i.exec(stem);
+  if (!match) return null;
+  if (!marked.length && /^\d{4}[-_]\d{2}[-_]\d{2}(?:$|\D)/.test(stem)) return null;
+
+  const start = match.index + match[0].lastIndexOf(match[1]);
+  const number = Number(match[1]);
+  return number > 0 ? { number, start, end: start + match[1].length } : null;
+}
+
+export function nameKey(name) {
+  return name.normalize('NFC').toLowerCase().normalize('NFC');
+}
+
+export function validRange(start, end) {
+  return Number.isInteger(start) && Number.isInteger(end) && start >= 1 && end >= start && end <= 9999;
+}
+
+export function analyzeDuplicates(entries) {
+  const groups = new Map();
+  for (const entry of entries) {
+    const chapter = parseChapter(entry.name)?.number;
+    if (!chapter) continue;
+    if (!groups.has(chapter)) groups.set(chapter, []);
+    groups.get(chapter).push(entry);
   }
-  return null;
+  return [...groups.entries()]
+    .filter(([, files]) => files.length > 1)
+    .sort(([left], [right]) => left - right)
+    .map(([chapter, files]) => {
+      let candidates = files;
+      if (files.every(({ modified }) => Number.isFinite(modified))) {
+        const latest = Math.max(...files.map(({ modified }) => modified));
+        candidates = files.filter(({ modified }) => modified === latest);
+        if (candidates.length > 1 && candidates.every(({ added }) => Number.isFinite(added))) {
+          const latestAdded = Math.max(...candidates.map(({ added }) => added));
+          candidates = candidates.filter(({ added }) => added === latestAdded);
+        }
+      }
+      const winner = candidates.length === 1 && files.every(({ modified }) => Number.isFinite(modified))
+        ? candidates[0].name : null;
+      return { chapter, files, winner };
+    });
 }
 
 export function makeTemplate(referenceName) {
   const parsed = parseChapter(referenceName);
   if (!parsed) return null;
-  const { stem, extension } = splitName(referenceName);
+  const parts = splitName(referenceName);
+  const { stem, extension } = AUDIO_EXTENSIONS.has(parts.extension.toLowerCase()) ? parts : { stem: referenceName, extension: '' };
   return {
     referenceName,
     referenceChapter: parsed.number,
     prefix: stem.slice(0, parsed.start),
     suffix: stem.slice(parsed.end),
     extension,
+    padding: stem[parsed.start] === '0' ? parsed.end - parsed.start : 0,
   };
 }
 
 export function nameForChapter(template, chapter, extension = template.extension) {
-	return `${template.prefix}${chapter}${template.suffix}${extension}`;
+  const number = String(chapter).padStart(template.padding, '0');
+  return `${template.prefix}${number}${template.suffix}${extension}`;
 }
 
-export function buildPlan(names, referenceName, rangeStart, rangeEnd, occupiedNames = names) {
+export function buildPlan(names, referenceName, rangeStart, rangeEnd, occupiedNames = names, dates = null, orderByChapter = false) {
   const template = makeTemplate(referenceName);
-  if (!template) return { error: 'Le numéro de chapitre du fichier de référence n’a pas pu être identifié.', template: null, rows: [], missing: [] };
+  if (!template || /[\u0000-\u001f/\\]/.test(referenceName)) return { error: 'Le numéro de chapitre du fichier de référence n’a pas pu être identifié.', template: null, rows: [], missing: [] };
   const parsed = names.map((name) => ({ name, parsed: parseChapter(name) }));
-  const counts = new Map();
-  for (const item of parsed) if (item.parsed) counts.set(item.parsed.number, (counts.get(item.parsed.number) ?? 0) + 1);
-  const existing = new Map(occupiedNames.map((name) => [name.toLocaleLowerCase('fr'), name]));
+  const groups = new Map();
+  for (const { name, parsed: chapter } of parsed) {
+    if (!chapter) continue;
+    if (!groups.has(chapter.number)) groups.set(chapter.number, []);
+    groups.get(chapter.number).push(name);
+  }
+  const keep = new Map();
+  const older = new Set();
+  if (dates) for (const duplicate of analyzeDuplicates(parsed.map(({ name }) => ({ name, ...dates.get(name) })))) {
+    if (!duplicate.winner) continue;
+    keep.set(duplicate.chapter, duplicate.winner);
+    for (const { name } of duplicate.files) if (name !== duplicate.winner) older.add(name);
+  }
+  const existing = new Map();
+  for (const name of occupiedNames) {
+    const key = nameKey(name);
+    if (!existing.has(key)) existing.set(key, []);
+    existing.get(key).push(name);
+  }
   const rows = parsed.map(({ name, parsed: chapter }) => {
     if (!chapter) return { name, chapter: null, target: '', status: 'ambiguous', detail: 'Numéro non reconnu sans ambiguïté' };
     const target = nameForChapter(template, chapter.number, splitName(name).extension);
-    if (counts.get(chapter.number) > 1) return { name, chapter: chapter.number, target, status: 'duplicate', detail: 'Plusieurs fichiers portent ce numéro' };
+    if (older.has(name)) return { name, chapter: chapter.number, target: '', status: 'trash', detail: `Version plus ancienne. Version conservée : ${keep.get(chapter.number)}` };
+    if (groups.get(chapter.number).length > 1 && !keep.has(chapter.number)) {
+      return { name, chapter: chapter.number, target, status: 'duplicate', detail: dates ? 'Dates de modification manquantes ou identiques. Vérification nécessaire.' : 'Plusieurs fichiers portent ce numéro' };
+    }
     if (target === name) return { name, chapter: chapter.number, target, status: name === referenceName ? 'reference' : 'current', detail: name === referenceName ? 'Fichier de référence' : 'Déjà au bon format' };
-    const occupant = existing.get(target.toLocaleLowerCase('fr'));
-    if (occupant && occupant !== name) return { name, chapter: chapter.number, target, status: 'collision', detail: `Le nom cible existe déjà : ${occupant}` };
+    const occupant = existing.get(nameKey(target))?.find((occupant) => occupant !== name && !older.has(occupant));
+    if (occupant) return { name, chapter: chapter.number, target, status: 'collision', detail: `Le nom cible existe déjà : ${occupant}` };
     return { name, chapter: chapter.number, target, status: 'ready', detail: 'Renommage sûr' };
   });
+  if (orderByChapter) rows.sort((a, b) => (a.chapter ?? Infinity) - (b.chapter ?? Infinity) || a.name.localeCompare(b.name, 'fr', { numeric: true }));
   const start = Number(rangeStart);
   const end = Number(rangeEnd);
   const known = new Set(parsed.filter((item) => item.parsed).map((item) => item.parsed.number));
-  const missing = Number.isInteger(start) && Number.isInteger(end) && start > 0 && end >= start && end - start <= 9999
+  const missing = validRange(start, end)
     ? Array.from({ length: end - start + 1 }, (_, index) => start + index).filter((number) => !known.has(number))
     : [];
   return { error: '', template, rows, missing };
@@ -70,4 +125,20 @@ export function buildPlan(names, referenceName, rangeStart, rangeEnd, occupiedNa
 export function escapeCsv(value) {
   const text = String(value ?? '');
   return `"${text.replaceAll('"', '""')}"`;
+}
+
+export function audioEntries(entries) {
+  return entries.filter(({ name, kind }) => kind === 'file' && AUDIO_EXTENSIONS.has(splitName(name).extension.toLowerCase()));
+}
+
+export function localPlan(entries, model, start, end) {
+  const audio = audioEntries(entries);
+  return buildPlan(audio.map(({ name }) => name), model, start, end, entries.map(({ name }) => name),
+    new Map(audio.map((entry) => [entry.name, entry])), true);
+}
+
+export function planOperations(plan) {
+  const rows = plan.rows.filter(({ status }) => status === 'trash' || status === 'ready');
+  return rows.sort((left, right) => Number(right.status === 'trash') - Number(left.status === 'trash'))
+    .map(({ name, target, status }) => ({ name, target, status }));
 }

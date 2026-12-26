@@ -1,11 +1,70 @@
 {
   "name": "audio-renommer-web",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "AudioNorm — renommage local et sûr de fichiers audio par lot",
+  "main": "desktop/main.cjs",
   "scripts": {
-    "test": "node --test tests/renaming.test.mjs",
-    "serve": "python3 -m http.server 4173"
-  }
+    "test": "node --test",
+    "serve": "node server.mjs",
+    "build:mac": "zsh scripts/build-mac.sh",
+    "build:windows:dir": "electron-builder --win dir --x64",
+    "build:windows": "electron-builder --win portable nsis --x64"
+  },
+  "build": {
+    "appId": "local.audionorm.desktop",
+    "productName": "AudioNorm",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/main.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": ".",
+        "to": "web",
+        "filter": [
+          "server.mjs",
+          "index.html",
+          "app.js",
+          "styles.css",
+          "src/*.mjs",
+          "download.html"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "assets/AudioNorm.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "AudioNorm-Windows-${arch}-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "AudioNorm-Windows-Setup.exe"
+    },
+    "compression": "store"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "DEC"
 }
