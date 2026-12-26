@@ -41,6 +41,6 @@ Depuis les sources, `npm ci` puis `npm run build:windows` produisent un exécuta
 
 La page [Télécharger](https://nikaisedoua-source.github.io/audio-renommer-web/download.html) propose la version Mac Apple Silicon et l’installateur Windows x64. Tous les paquets sont disponibles dans les [versions GitHub](https://github.com/nikaisedoua-source/audio-renommer-web/releases).
 
-La version 1.1.0 adopte l’apparence Aurore de DEC Studio : fond sombre, accents ambre, navigation latérale et panneaux organisés autour du dossier, des règles et des fichiers. Les sources du thème DEC Studio ont servi de référence de palette et de disposition.
+La version 1.1.1 adopte l’apparence Aurore de DEC Studio : fond sombre, accents ambre, navigation latérale et panneaux organisés autour du dossier, des règles et des fichiers. Les sources du thème DEC Studio ont servi de référence de palette et de disposition.
 
 Le workflow `release.yml` construit et teste les paquets Windows sur un serveur Windows lors de la publication d’une étiquette `v*`. Le ZIP Mac Apple Silicon est construit sur Mac puis joint à la version. Les paquets ne possèdent pas de notarisation Apple ou de certificat Windows. Les notes de version précisent les vérifications réalisées et les limites connues.

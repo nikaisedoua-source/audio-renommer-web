@@ -1,4 +1,4 @@
-AudioNorm 1.1.0
+AudioNorm 1.1.1
 
 - Interface Aurore inspirée de DEC Audio Studio : navigation latérale, panneaux sombres et accents ambre.
 - Dossier et règles de nommage à gauche ; fichiers et versions à droite.

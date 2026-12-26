@@ -26,7 +26,7 @@ cat > "$contents/Info.plist" <<'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>local.audionorm.app</string>
-<key>CFBundleShortVersionString</key><string>1.1.0</string>
+<key>CFBundleShortVersionString</key><string>1.1.1</string>
 <key>CFBundleVersion</key><string>110</string>
 <key>CFBundleName</key><string>AudioNorm</string>
 <key>CFBundleDisplayName</key><string>AudioNorm</string>
@@ -43,7 +43,7 @@ cat > "$picker/Contents/Info.plist" <<'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>local.audionorm.folderpicker</string>
-<key>CFBundleShortVersionString</key><string>1.1.0</string>
+<key>CFBundleShortVersionString</key><string>1.1.1</string>
 <key>CFBundleVersion</key><string>110</string>
 <key>CFBundleName</key><string>AudioNorm</string>
 <key>CFBundleExecutable</key><string>audio-files</string>
