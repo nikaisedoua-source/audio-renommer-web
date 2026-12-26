@@ -57,7 +57,7 @@ let files = FileManager.default
 let keys: Set<URLResourceKey> = [.isAliasFileKey, .addedToDirectoryDateKey]
 
 func scan(_ folder: URL) throws -> [Entry] {
-    let audioExtensions: Set<String> = ["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "wma"]
+    let audioExtensions: Set<String> = ["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "wma", "aif", "aiff", "aifc", "m4b", "m4p", "mp4", "webm", "caf", "amr", "3gp", "oga", "mka", "ac3", "ape", "wv", "mp2", "m4r"]
     let items = try files.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
     return items.map { item in
         let name = item.lastPathComponent
@@ -66,7 +66,7 @@ func scan(_ folder: URL) throws -> [Entry] {
         let found = item.path.withCString { lstat($0, &metadata) }
         guard audioExtensions.contains(item.pathExtension.lowercased()), found == 0,
               metadata.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG) else {
-            return Entry(name: name, kind: "other", added: nil, modified: nil, identity: "")
+            return Entry(name: name, kind: found == 0 && metadata.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR) ? "directory" : "other", added: nil, modified: nil, identity: "")
         }
         let values = try? item.resourceValues(forKeys: keys)
         if values?.isAliasFile == true {
@@ -91,6 +91,28 @@ func validName(_ name: String) -> Bool {
     !name.isEmpty && name != "." && name != ".." && !name.contains("/") && !name.contains("\0")
 }
 
+func recycle(_ source: URL) throws {
+    do {
+        try files.trashItem(at: source, resultingItemURL: nil)
+        return
+    } catch {
+        let firstError = error
+        // Finder's recycle service also handles volumes unsupported by FileManager.
+        var finished = false
+        var recycleError: Error?
+        NSWorkspace.shared.recycle([source]) { _, error in
+            recycleError = error
+            finished = true
+        }
+        while !finished {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        if let error = recycleError {
+            throw LocalError("Corbeille inaccessible. Le fichier est conservé. macOS : \(firstError.localizedDescription) Finder : \(error.localizedDescription)")
+        }
+    }
+}
+
 func apply(_ folder: URL, batch: Batch) throws -> [Result] {
     guard try scan(folder) == batch.entries else {
         throw LocalError("Le dossier a changé depuis l’aperçu. Vérifie le nouveau plan.")
@@ -107,14 +129,21 @@ func apply(_ folder: URL, batch: Batch) throws -> [Result] {
         let source = folder.appendingPathComponent(operation.name, isDirectory: false)
         do {
             if operation.status == "trash" {
-                try files.trashItem(at: source, resultingItemURL: nil)
+                try recycle(source)
             } else if let target = operation.target {
                 let destination = folder.appendingPathComponent(target, isDirectory: false)
                 let moved = source.path.withCString { from in
                     destination.path.withCString { to in renamex_np(from, to, UInt32(RENAME_EXCL)) }
                 }
                 if moved != 0 {
-                    throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+                    let code = errno
+                    if code == ENOTSUP || code == ENOSYS {
+                        // exFAT and some network/cloud providers do not implement
+                        // RENAME_EXCL. Foundation's move also refuses an existing target.
+                        try files.moveItem(at: source, to: destination)
+                    } else {
+                        throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+                    }
                 }
             }
             return Result(name: operation.name, target: operation.target, status: operation.status, message: nil)

@@ -1,7 +1,7 @@
 {
   "name": "audio-renommer-web",
   "private": true,
-  "version": "1.1.2",
+  "version": "1.2.0",
   "type": "module",
   "description": "AudioNorm — renommage local et sûr de fichiers audio par lot",
   "main": "desktop/main.cjs",

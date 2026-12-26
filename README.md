@@ -44,3 +44,13 @@ La page [Télécharger](https://nikaisedoua-source.github.io/audio-renommer-web/
 La version 1.1.2 adopte l’apparence Aurore de DEC Studio : fond sombre, accents ambre, navigation latérale et panneaux organisés autour du dossier, des règles et des fichiers. Les sources du thème DEC Studio ont servi de référence de palette et de disposition.
 
 Le workflow `release.yml` construit et teste les paquets Windows sur un serveur Windows lors de la publication d’une étiquette `v*`. Le ZIP Mac Apple Silicon est construit sur Mac puis joint à la version. Les paquets ne possèdent pas de notarisation Apple ou de certificat Windows. Les notes de version précisent les vérifications réalisées et les limites connues.
+
+## Reconnaissance et disques externes — 1.2.0
+
+Un nom traduit peut contenir un numéro sans le mot « Kacou », par exemple `Somo 37 - Kiswahili.mp3` ou `رسالة ٣٧ - العربية.m4a`. Un numéro unique est reconnu ; les noms avec plusieurs candidats restent à vérifier. Les dates, horodatages et suffixes `version 2` ne déterminent pas le chapitre.
+
+Les formats reconnus comprennent également AIFF/AIF/AIFC, M4B/M4P/M4R, MP4, WebM, CAF, AMR, 3GP, OGA, MKA, AC3, APE, WV et MP2. Le résumé indique les sous-dossiers qui ne sont pas parcourus. Le moteur de renommage ne modifie que la racine du dossier choisi.
+
+Le renommage macOS propose une méthode compatible avec les volumes qui refusent `RENAME_EXCL`, notamment le Samsung T7 testé. Une destination existante est conservée. La mise à la Corbeille utilise le service Finder si `FileManager` échoue.
+
+Après `npm run build:mac`, `AUDIONORM_NATIVE_TESTS=1 node --test tests/mac-native.test.mjs` vérifie les opérations avec des fichiers temporaires. Pour vérifier un disque externe, définir `AUDIONORM_TEST_ROOT` sur sa racine. Le test déplace uniquement son propre fichier de test dans la Corbeille et vérifie que les collisions préservent la source et la destination.

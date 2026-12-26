@@ -35,7 +35,7 @@ export async function scanWindows(folder) {
   const scanItem = async (item) => {
     const name = item.name;
     if (!item.isFile() || !AUDIO_EXTENSIONS.has(splitName(name).extension.toLowerCase())) {
-      return { name, kind: 'other', added: null, modified: null, identity: '' };
+      return { name, kind: item.isDirectory() ? 'directory' : 'other', added: null, modified: null, identity: '' };
     }
     const stats = await lstat(join(folder, name));
     if (!stats.isFile() || stats.isSymbolicLink()) {

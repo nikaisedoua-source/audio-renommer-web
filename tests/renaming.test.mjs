@@ -94,3 +94,24 @@ test('uses date added only to break a modification tie and preserves unresolved 
   const plan = localPlan(entries, 'Kacou 007 - Deutsch.wav', 7, 9);
   assert.deepEqual(plan.rows.map(({ status }) => status), ['trash', 'ready', 'duplicate', 'duplicate', 'duplicate', 'duplicate']);
 });
+
+test('recognizes translated names and localized decimal digits without Kacou', () => {
+  for (const name of ['Somo37.mp3', 'Ẹ̀kọ́37.mp3', 'Somo la 37 - Kiswahili.mp3', 'Ẹ̀kọ́ 37 - Yorùbá.mp3', 'Predigt_37_Deutsch.aiff', 'رسالة ٣٧ - العربية.m4a', 'संदेश ३७ हिंदी.mp3', '全角 ３７ 日本語.mp3']) {
+    assert.equal(parseChapter(name)?.number, 37, name);
+  }
+  const names = ['Somo 12 Kiswahili.mp3', 'Ẹ̀kọ́ 13 Yorùbá.aiff'];
+  assert.deepEqual(buildPlan(names, 'Ujumbe 001 - Kiswahili').rows.map(({ target }) => target), ['Ujumbe 012 - Kiswahili.mp3', 'Ujumbe 013 - Kiswahili.aiff']);
+  assert.equal(nameForChapter(makeTemplate('رسالة ٠٠١ - العربية'), 12), 'رسالة 012 - العربية');
+});
+
+test('ignores version numbers and dates but preserves competing chapter ambiguity', () => {
+  assert.equal(parseChapter('Somo 37 - version 2.mp3')?.number, 37);
+  assert.equal(parseChapter('2025-02-02 Somo 37.mp3')?.number, 37);
+  assert.equal(parseChapter('20250202T194723.637938 Somo 37.mp3')?.number, 37);
+  for (const name of ['Somo 7 et 8.mp3', '2025-02-02 enregistrement.mp3', 'enregistrement 12:45.mp3', 'version 2.mp3']) assert.equal(parseChapter(name), null, name);
+});
+
+test('translated duplicate names participate in the same safe plan', () => {
+  const entries = [{name:'Somo 37 ancienne.mp3',kind:'file',modified:100}, {name:'Somo 37 version 2.mp3',kind:'file',modified:200}];
+  assert.deepEqual(localPlan(entries,'Ujumbe 001').rows.map(({status})=>status), ['trash','ready']);
+});

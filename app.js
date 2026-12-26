@@ -109,7 +109,11 @@ function updateDirectory(entries) {
   const count = audioFiles.length;
   ui.folderButtonSub.textContent = `${count} fichier${count === 1 ? '' : 's'} audio · Changer de dossier`;
   if (!count) ui.folderStatus.textContent = 'Aucun fichier audio reconnu à la racine de ce dossier.';
-  else if (directoryHandle || nativeFolder) ui.folderStatus.textContent = 'Dossier sélectionné. Vérifie l’aperçu avant de renommer.';
+  else if (directoryHandle || nativeFolder) {
+    const nested = entries.filter(({kind,handle}) => kind === 'directory' || (!kind && handle?.kind === 'directory')).length;
+    const other = entries.length - count - nested;
+    ui.folderStatus.textContent = `${count} fichier(s) reconnu(s) à la racine.${nested ? ` ${nested} sous-dossier(s) non parcouru(s).` : ''}${other ? ` ${other} élément(s) non audio ou inaccessible(s).` : ''} Vérifie l’aperçu avant de renommer.`;
+  }
   else ui.folderStatus.textContent = 'Mode aperçu et CSV. Ouvre AudioNorm dans Chrome ou Edge pour renommer directement.';
 }
 
